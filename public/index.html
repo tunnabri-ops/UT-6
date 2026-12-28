@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UT-6 — everyday software, rebuilt small</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f7f7f5; --card:#fff; --ink:#1a1a18; --muted:#6b6b66;
+    --line:#e3e3dd; --accent:#2563eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141412; --card:#1e1e1c; --ink:#f0f0ec; --muted:#a3a39c; --line:#33332f; --accent:#6ea8ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:28px 20px 8px; max-width:1100px; margin:0 auto; }
+  h1 { margin:0; font-size:28px; letter-spacing:-.02em; }
+  header p { color:var(--muted); margin:6px 0 0; }
+  main { max-width:1100px; margin:0 auto; padding:16px 20px 48px; display:grid;
+    grid-template-columns:300px 1fr; gap:18px; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  input[type=search] { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--ink); font:inherit; margin-bottom:10px; }
+  .tool { display:block; width:100%; text-align:left; padding:8px 10px; border:0; border-radius:8px;
+    background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+  .tool:hover { background:var(--bg); }
+  .tool.active { background:var(--accent); color:#fff; }
+  .tool small { display:block; color:var(--muted); font-size:12px; }
+  .tool.active small { color:#dbe7ff; }
+  .cat { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);
+    margin:14px 4px 4px; }
+  textarea { width:100%; min-height:120px; padding:10px; border:1px solid var(--line); border-radius:8px;
+    background:var(--bg); color:var(--ink); font:13px/1.5 ui-monospace, Consolas, monospace; }
+  button.run { margin-top:10px; padding:9px 18px; border:0; border-radius:8px; background:var(--accent);
+    color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.copy { margin-left:8px; padding:9px 14px; border:1px solid var(--line); border-radius:8px;
+    background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+  pre { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px;
+    overflow:auto; font:13px/1.55 ui-monospace, Consolas, monospace; white-space:pre-wrap; word-break:break-word; }
+  .desc { color:var(--muted); margin-top:2px; }
+  .err { color:#dc2626; }
+</style>
+</head>
+<body>
+<header>
+  <h1>UT-6</h1>
+  <p>Everyday software, rebuilt small — 26 micro-tools that run entirely in this page. Nothing you type leaves your machine.</p>
+</header>
+<main>
+  <section class="card">
+    <input type="search" id="filter" placeholder="Filter tools…" aria-label="Filter tools">
+    <div id="tools"></div>
+  </section>
+  <section class="card">
+    <h2 id="title" style="margin:0"></h2>
+    <p class="desc" id="desc"></p>
+    <label for="args" style="font-weight:600">Arguments (JSON)</label>
+    <textarea id="args" spellcheck="false"></textarea>
+    <div>
+      <button class="run" id="run">Run</button>
+      <button class="copy" id="copy">Copy result</button>
+    </div>
+    <h3>Result</h3>
+    <pre id="out">Pick a tool and press Run.</pre>
+  </section>
+</main>
+<script src="/core.js"></script>
+<script>
+(function () {
+  var tools = window.UT6.listTools();
+  var current = tools[0];
+  var listEl = document.getElementById('tools');
+  var titleEl = document.getElementById('title');
+  var descEl = document.getElementById('desc');
+  var argsEl = document.getElementById('args');
+  var outEl = document.getElementById('out');
+
+  function renderList(filter) {
+    listEl.innerHTML = '';
+    var lastCat = '';
+    tools.forEach(function (t) {
+      var hay = (t.id + ' ' + t.name + ' ' + t.category + ' ' + t.description).toLowerCase();
+      if (filter && hay.indexOf(filter.toLowerCase()) === -1) return;
+      if (t.category !== lastCat) {
+        var h = document.createElement('div');
+        h.className = 'cat';
+        h.textContent = t.category;
+        listEl.appendChild(h);
+        lastCat = t.category;
+      }
+      var b = document.createElement('button');
+      b.className = 'tool' + (t.id === current.id ? ' active' : '');
+      b.innerHTML = '';
+      b.appendChild(document.createTextNode(t.name));
+      var small = document.createElement('small');
+      small.textContent = t.id;
+      b.appendChild(small);
+      b.addEventListener('click', function () { select(t); });
+      listEl.appendChild(b);
+    });
+  }
+
+  function select(t) {
+    current = t;
+    titleEl.textContent = t.name;
+    descEl.textContent = t.description;
+    argsEl.value = JSON.stringify(t.example, null, 2);
+    renderList(document.getElementById('filter').value);
+    run();
+  }
+
+  function run() {
+    try {
+      var args = JSON.parse(argsEl.value || '{}');
+      var result = window.UT6.runTool(current.id, args);
+      outEl.className = '';
+      outEl.textContent = JSON.stringify(result, null, 2);
+    } catch (e) {
+      outEl.className = 'err';
+      outEl.textContent = 'Error: ' + e.message;
+    }
+  }
+
+  document.getElementById('run').addEventListener('click', run);
+  document.getElementById('filter').addEventListener('input', function (e) { renderList(e.target.value); });
+  document.getElementById('copy').addEventListener('click', function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(outEl.textContent);
+  });
+  select(tools[0]);
+})();
+</script>
+</body>
+</html>
