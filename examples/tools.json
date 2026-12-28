@@ -1,0 +1,8 @@
+{
+  "units": { "value": 100, "from": "km", "to": "mi" },
+  "cron": { "expression": "5 9 * * 1-5", "count": 5 },
+  "subnet": { "cidr": "192.168.1.10/24" },
+  "loan": { "principal": 500000, "annualRatePercent": 12, "months": 36 },
+  "color": { "color": "#2563eb", "against": "#ffffff" },
+  "diff": { "a": "one\ntwo\nthree", "b": "one\n2\nthree\nfour" }
+}
