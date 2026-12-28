@@ -1,0 +1,11 @@
+{
+  "name": "ut-6",
+  "version": "1.0.0",
+  "description": "Everyday software, rebuilt small: 26 offline micro-tools (units, passwords, JSON/CSV, cron, subnet, JWT, diff and more) with a CLI, a local web studio and an MCP server. Zero dependencies.",
+  "license": "MIT",
+  "main": "src/core.js",
+  "bin": { "ut-6": "bin/ut-6.js" },
+  "scripts": { "start": "node bin/ut-6.js serve", "test": "node --test" },
+  "engines": { "node": ">=18" },
+  "keywords": ["tools", "utilities", "offline", "cli", "mcp", "converter", "zero-dependency"]
+}
